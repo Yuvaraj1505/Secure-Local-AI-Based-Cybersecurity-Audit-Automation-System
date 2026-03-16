@@ -1,0 +1,15 @@
+Acme Financial Corp is a mid-size fintech company specializing in digital payment 
+processing and mobile banking solutions. The organization handles PCI-DSS compliant 
+credit card transactions processing over 50,000 transactions daily.
+
+Key business operations include:
+- Real-time payment gateway processing
+- Customer financial data storage (PII, payment card data)
+- Mobile banking API services
+- Partner bank integration systems
+- Regulatory compliance reporting (SOX, PCI-DSS, GDPR)
+
+The infrastructure includes web-facing applications, application servers, and 
+database servers that store sensitive customer financial data. A security breach 
+could result in significant financial losses, regulatory penalties, and 
+reputational damage.

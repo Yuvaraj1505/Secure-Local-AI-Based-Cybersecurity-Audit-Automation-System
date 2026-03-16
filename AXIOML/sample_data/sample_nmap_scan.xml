@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nmaprun scanner="nmap" args="nmap -sV -sC --script vulners 192.168.1.0/24" start="1709500000" version="7.94">
+  <host starttime="1709500001" endtime="1709500010">
+    <status state="up" reason="echo-reply"/>
+    <address addr="192.168.1.10" addrtype="ipv4"/>
+    <hostnames><hostname name="webserver.acme.local" type="PTR"/></hostnames>
+    <ports>
+      <port protocol="tcp" portid="22">
+        <state state="open" reason="syn-ack"/>
+        <service name="ssh" product="OpenSSH" version="7.2p2"/>
+        <script id="vulners" output="CVE-2016-10009 HIGH OpenSSH before 7.4 allows remote code execution via crafted forwarded agent channels. CVSS: 7.8"/>
+      </port>
+      <port protocol="tcp" portid="80">
+        <state state="open" reason="syn-ack"/>
+        <service name="http" product="Apache httpd" version="2.4.29"/>
+        <script id="http-vuln-cve2017-5638" output="CRITICAL Apache Struts 2 RCE vulnerability CVE-2017-5638 allows remote command execution via crafted Content-Type header. CVSS: 10.0"/>
+      </port>
+      <port protocol="tcp" portid="443">
+        <state state="open" reason="syn-ack"/>
+        <service name="https" product="Apache httpd" version="2.4.29"/>
+        <script id="ssl-heartbleed" output="CRITICAL Heartbleed vulnerability CVE-2014-0160 detected. Server TLS implementation allows remote attackers to read memory contents. CVSS: 7.5"/>
+      </port>
+      <port protocol="tcp" portid="3306">
+        <state state="open" reason="syn-ack"/>
+        <service name="mysql" product="MySQL" version="5.7.21"/>
+        <script id="mysql-vuln-cve2012-2122" output="HIGH MySQL authentication bypass CVE-2012-2122 allows authentication bypass on certain platforms when memcmp returns incorrect values. CVSS: 7.5"/>
+      </port>
+    </ports>
+  </host>
+  <host starttime="1709500002" endtime="1709500012">
+    <status state="up" reason="echo-reply"/>
+    <address addr="192.168.1.20" addrtype="ipv4"/>
+    <hostnames><hostname name="appserver.acme.local" type="PTR"/></hostnames>
+    <ports>
+      <port protocol="tcp" portid="8080">
+        <state state="open" reason="syn-ack"/>
+        <service name="http-proxy" product="Apache Tomcat" version="8.5.16"/>
+        <script id="http-vuln-cve2017-12617" output="CRITICAL Apache Tomcat Remote Code Execution CVE-2017-12617 allows attackers to upload and execute JSP files via PUT request. CVSS: 9.8"/>
+      </port>
+      <port protocol="tcp" portid="8443">
+        <state state="open" reason="syn-ack"/>
+        <service name="https-alt" product="Apache Tomcat" version="8.5.16"/>
+        <script id="ssl-poodle" output="HIGH SSLv3 POODLE vulnerability CVE-2014-3566 allows man-in-the-middle attackers to obtain cleartext data via padding oracle attack. CVSS: 3.4"/>
+      </port>
+    </ports>
+  </host>
+</nmaprun>

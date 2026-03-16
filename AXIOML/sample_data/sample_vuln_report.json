@@ -1,0 +1,76 @@
+{
+    "scan_info": {
+        "scanner": "VulnScanner Pro",
+        "scan_date": "2024-03-03T10:00:00Z",
+        "target": "192.168.1.0/24"
+    },
+    "vulnerabilities": [
+        {
+            "name": "SQL Injection in Login Form",
+            "severity": "Critical",
+            "cvss_score": 9.8,
+            "cve": [
+                "CVE-2023-34362"
+            ],
+            "host": "192.168.1.10",
+            "port": 80,
+            "description": "The web application login form at /api/auth/login is vulnerable to SQL injection. User-supplied input in the 'username' parameter is not properly sanitized before being included in SQL queries, allowing an attacker to bypass authentication, extract database contents, or execute arbitrary SQL commands.",
+            "evidence": "POST /api/auth/login HTTP/1.1\nHost: 192.168.1.10\nContent-Type: application/x-www-form-urlencoded\n\nusername=admin' OR '1'='1'--&password=test\n\nHTTP/1.1 200 OK\n{\"status\":\"authenticated\",\"user\":\"admin\",\"role\":\"superadmin\"}",
+            "affected_asset": "192.168.1.10:80 (Web Application)",
+            "solution": "Implement parameterized queries and input validation"
+        },
+        {
+            "name": "Remote Code Execution via Deserialization",
+            "severity": "Critical",
+            "cvss_score": 10.0,
+            "cve": [
+                "CVE-2023-44487",
+                "CVE-2022-42889"
+            ],
+            "host": "192.168.1.20",
+            "port": 8080,
+            "description": "The application server deserializes untrusted data from HTTP requests without proper validation. An attacker can craft malicious serialized objects that execute arbitrary code on the server when deserialized. This vulnerability affects the /api/data endpoint which accepts serialized Java objects.",
+            "evidence": "POST /api/data HTTP/1.1\nHost: 192.168.1.20:8080\nContent-Type: application/x-java-serialized-object\n\n[Binary data - malicious serialized object]\n\nServer response: 500 Internal Server Error with stack trace revealing ClassNotFoundException for exploit payload class",
+            "affected_asset": "192.168.1.20:8080 (Application Server)",
+            "solution": "Disable deserialization of untrusted data, implement allowlist-based deserialization filters"
+        },
+        {
+            "name": "Exposed Admin Dashboard Without Authentication",
+            "severity": "High",
+            "cvss_score": 8.6,
+            "cve": [],
+            "host": "192.168.1.10",
+            "port": 443,
+            "description": "The administrative dashboard at /admin is accessible without any authentication. The dashboard exposes sensitive configuration options including database connection strings, API keys, and user management functionality. An attacker with network access can fully control the application.",
+            "evidence": "GET /admin HTTP/1.1\nHost: 192.168.1.10:443\n\nHTTP/1.1 200 OK\nContent-Type: text/html\n\n<title>Admin Dashboard</title>\n<div>Database: mysql://root:password123@localhost/production</div>\n<div>API Key: sk-prod-abc123def456</div>",
+            "affected_asset": "192.168.1.10:443 (Admin Dashboard)",
+            "solution": "Implement authentication and authorization for admin endpoints"
+        },
+        {
+            "name": "Outdated TLS 1.0 Protocol Enabled",
+            "severity": "High",
+            "cvss_score": 7.4,
+            "cve": [
+                "CVE-2011-3389"
+            ],
+            "host": "192.168.1.20",
+            "port": 8443,
+            "description": "The server supports TLS 1.0 which has known vulnerabilities including BEAST attack. TLS 1.0 is deprecated and should be disabled in favor of TLS 1.2 or 1.3. Continued use of TLS 1.0 puts encrypted communications at risk of interception.",
+            "evidence": "TLS handshake successful with TLS 1.0\nCipher suite: TLS_RSA_WITH_AES_128_CBC_SHA (weak)\nNo TLS 1.2 or 1.3 support detected",
+            "affected_asset": "192.168.1.20:8443 (HTTPS)",
+            "solution": "Disable TLS 1.0 and 1.1, enable TLS 1.2+ with strong cipher suites"
+        },
+        {
+            "name": "Default Credentials on Database Server",
+            "severity": "Critical",
+            "cvss_score": 9.1,
+            "cve": [],
+            "host": "192.168.1.10",
+            "port": 3306,
+            "description": "The MySQL database server is accessible with default root credentials (root/root). This allows an attacker to access, modify, or delete all data in the database, create new accounts, or use the database server as a pivot point for further attacks.",
+            "evidence": "mysql -h 192.168.1.10 -u root -proot\nWelcome to the MySQL monitor.\nmysql> SHOW DATABASES;\n+--------------------+\n| Database           |\n+--------------------+\n| information_schema |\n| customers          |\n| payments           |\n| production         |\n+--------------------+",
+            "affected_asset": "192.168.1.10:3306 (MySQL Database)",
+            "solution": "Change default credentials immediately, implement strong password policy, restrict network access to database"
+        }
+    ]
+}

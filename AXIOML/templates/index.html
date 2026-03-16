@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Synthetic Auditor - Upload</title>
+    <meta name="description" content="Offline AI-powered vulnerability audit report generator. Upload scan data, analyze with local LLM, generate professional PDF reports.">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-inner">
+                <div class="logo">
+                    <span class="logo-icon">&#9741;</span>
+                    <div>
+                        <h1>Synthetic Auditor</h1>
+                        <p class="subtitle">Private AI &amp; The "Offline" Analyst</p>
+                    </div>
+                </div>
+                <div class="status-badge {% if ollama_ok %}status-online{% else %}status-offline{% endif %}">
+                    <span class="status-dot"></span>
+                    {% if ollama_ok %}Ollama Online{% else %}Ollama Offline{% endif %}
+                </div>
+            </div>
+        </header>
+
+        <!-- Flash Messages -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+        <div class="flash-container">
+            {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% endwith %}
+
+        <!-- Main Content -->
+        <main class="main">
+            <form action="{{ url_for('analyze') }}" method="POST" enctype="multipart/form-data" class="upload-form" id="auditForm">
+
+                <!-- Upload Section -->
+                <section class="card">
+                    <div class="card-header">
+                        <h2><span class="step-num">1</span> Upload Scan Data</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="upload-zone" id="dropZone">
+                            <input type="file" name="scan_file" id="scanFile" accept=".zip,.xml,.json,.csv,.txt,.log" required>
+                            <label for="scanFile" class="upload-label">
+                                <div class="upload-icon">&#128194;</div>
+                                <p class="upload-text">Drop scan file here or <span class="upload-link">browse</span></p>
+                                <p class="upload-hint">ZIP, XML, JSON, CSV, TXT, LOG</p>
+                            </label>
+                            <div class="file-info" id="fileInfo" style="display:none;">
+                                <span class="file-icon">&#128196;</span>
+                                <span class="file-name" id="fileName"></span>
+                                <span class="file-size" id="fileSize"></span>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Context Section -->
+                <section class="card">
+                    <div class="card-header">
+                        <h2><span class="step-num">2</span> Organization Context <span class="optional">(optional)</span></h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="form-group">
+                            <label for="orgName">Organization Name</label>
+                            <input type="text" name="org_name" id="orgName" placeholder="e.g., Acme Financial Corp" class="input">
+                        </div>
+                        <div class="form-group">
+                            <label for="orgContext">Organization Context</label>
+                            <textarea name="org_context" id="orgContext" rows="4" class="input textarea"
+                                placeholder="Describe the organization, its industry, infrastructure, compliance requirements..."></textarea>
+                        </div>
+                        <div class="form-group">
+                            <label for="contextFile">Or upload a context file</label>
+                            <input type="file" name="context_file" id="contextFile" accept=".txt" class="input-file">
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Settings Section -->
+                <section class="card">
+                    <div class="card-header">
+                        <h2><span class="step-num">3</span> Analysis Settings</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="settings-row">
+                            <div class="form-group">
+                                <label for="model">LLM Model</label>
+                                <input type="text" name="model" id="model" value="llama3:8b" class="input" placeholder="llama3:8b">
+                            </div>
+                            <div class="form-group checkbox-group">
+                                <label class="checkbox-label">
+                                    <input type="checkbox" name="skip_llm" id="skipLlm">
+                                    <span class="checkmark"></span>
+                                    Skip LLM Analysis
+                                </label>
+                                <p class="form-hint">Generate report without AI analysis (faster, for testing)</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Submit -->
+                <button type="submit" class="btn-submit" id="submitBtn">
+                    <span class="btn-text">Generate Audit Report</span>
+                    <span class="btn-icon">&#10132;</span>
+                </button>
+            </form>
+        </main>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>Synthetic Auditor &mdash; Fully Offline &bull; Local LLM via Ollama &bull; No Data Leaves This Machine</p>
+        </footer>
+    </div>
+
+    <div class="loading-overlay" id="loadingOverlay" style="display:none;">
+        <div class="loading-card">
+            <div class="spinner"></div>
+            <h3>Generating Audit Report</h3>
+            <p class="loading-status" id="loadingStatus">Parsing scan data...</p>
+            <p class="loading-hint">This may take a few minutes with LLM analysis enabled.</p>
+        </div>
+    </div>
+
+    <script>
+        // File upload feedback
+        const scanFile = document.getElementById('scanFile');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const dropZone = document.getElementById('dropZone');
+        const uploadLabel = dropZone.querySelector('.upload-label');
+
+        scanFile.addEventListener('change', function() {
+            if (this.files.length > 0) {
+                const file = this.files[0];
+                fileName.textContent = file.name;
+                const sizeMB = (file.size / 1024 / 1024).toFixed(2);
+                fileSize.textContent = sizeMB > 1 ? sizeMB + ' MB' : (file.size / 1024).toFixed(1) + ' KB';
+                fileInfo.style.display = 'flex';
+                uploadLabel.style.display = 'none';
+                dropZone.classList.add('has-file');
+            }
+        });
+
+        // Drag and drop
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('drag-over'); });
+        dropZone.addEventListener('dragleave', () => { dropZone.classList.remove('drag-over'); });
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('drag-over');
+            if (e.dataTransfer.files.length) {
+                scanFile.files = e.dataTransfer.files;
+                scanFile.dispatchEvent(new Event('change'));
+            }
+        });
+
+        // Loading overlay on submit
+        document.getElementById('auditForm').addEventListener('submit', function() {
+            document.getElementById('loadingOverlay').style.display = 'flex';
+            const statuses = [
+                'Parsing scan data...',
+                'Extracting vulnerabilities...',
+                'Running LLM analysis...',
+                'Generating PDF report...'
+            ];
+            let i = 0;
+            setInterval(() => {
+                if (i < statuses.length - 1) {
+                    i++;
+                    document.getElementById('loadingStatus').textContent = statuses[i];
+                }
+            }, 5000);
+        });
+    </script>
+</body>
+</html>
